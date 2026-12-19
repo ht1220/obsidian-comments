@@ -1,0 +1,362 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>笔记评论区 · Obsidian Share Note</title>
+  <style>
+    :root {
+      --bg: #3c4646;
+      --panel: rgba(255, 255, 255, 0.05);
+      --border: rgba(255, 255, 255, 0.13);
+      --text: #dce6ea;
+      --muted: #9eb0b7;
+      --accent: #3ac488;
+      --accent-hover: #4ed69a;
+      --btn-bg: rgba(58, 196, 136, 0.16);
+      --btn-border: rgba(58, 196, 136, 0.42);
+      --btn-text: #a7f3d0;
+      --pill-bg: rgba(255, 255, 255, 0.07);
+      --warn-bg: rgba(250, 204, 21, 0.10);
+      --warn-border: rgba(250, 204, 21, 0.35);
+      --warn-text: #fef08a;
+    }
+
+    html[data-theme="light"] {
+      --bg: #ffffff;
+      --panel: #f7f8fa;
+      --border: rgba(15, 23, 42, 0.10);
+      --text: #24343c;
+      --muted: #5b6b73;
+      --accent: #298d59;
+      --accent-hover: #217549;
+      --btn-bg: rgba(41, 141, 89, 0.10);
+      --btn-border: rgba(41, 141, 89, 0.34);
+      --btn-text: #1b6a42;
+      --pill-bg: rgba(15, 23, 42, 0.05);
+      --warn-bg: #fffbeb;
+      --warn-border: #fcd34d;
+      --warn-text: #92400e;
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: "PingFang SC", -apple-system, BlinkMacSystemFont, "Microsoft YaHei", sans-serif;
+      font-size: 14px;
+      line-height: 1.55;
+    }
+
+    .wrap {
+      max-width: 100%;
+      padding: 14px 16px 18px;
+    }
+
+    .toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      padding-bottom: 12px;
+      margin-bottom: 12px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .title-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 700;
+      font-size: 15px;
+      color: var(--text);
+    }
+
+    .sub {
+      font-weight: 400;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .actions {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 7px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 5px 11px;
+      border-radius: 7px;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: none;
+      transition: all 0.16s ease;
+      border: 1px solid var(--border);
+      background: var(--pill-bg);
+      color: var(--text);
+    }
+
+    .btn:hover {
+      filter: brightness(1.08);
+      transform: translateY(-0.5px);
+    }
+
+    .btn-primary {
+      background: var(--btn-bg);
+      border-color: var(--btn-border);
+      color: var(--btn-text);
+    }
+
+    .notice {
+      display: none;
+      padding: 12px 14px;
+      margin-bottom: 12px;
+      border-radius: 9px;
+      background: var(--warn-bg);
+      border: 1px solid var(--warn-border);
+      color: var(--warn-text);
+      font-size: 13px;
+      line-height: 1.6;
+    }
+
+    .notice.show { display: block; }
+
+    .notice-actions {
+      margin-top: 9px;
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .notice .btn-install {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+    }
+
+    #giscus-mount {
+      min-height: 220px;
+    }
+
+    .popup-box {
+      padding: 36px 20px;
+      text-align: center;
+      font-size: 15px;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap" id="app">
+    <div class="toolbar">
+      <div class="title-group">
+        <span>💬 读者留言与讨论</span>
+        <span class="sub" id="note-label">GitHub 登录 · 支持贴图与点赞</span>
+      </div>
+      <div class="actions">
+        <button class="btn btn-primary" id="btn-login" type="button" title="弹窗登录 GitHub，不会离开当前笔记页">
+          🐙 登录 GitHub 留言
+        </button>
+        <button class="btn" id="btn-logout" type="button" style="display:none;" title="退出当前 GitHub 评论登录">
+          退出登录
+        </button>
+        <a class="btn" id="btn-form" href="#" target="_blank" rel="noopener noreferrer" style="display:none;">
+          📝 匿名反馈
+        </a>
+        <a class="btn" id="btn-manage" href="https://github.com/ht1220/obsidian-comments/discussions" target="_blank" rel="noopener noreferrer" title="前往 GitHub Discussions 查看或管理全部留言">
+          ↗ Discussions
+        </a>
+        <button class="btn" id="btn-theme" type="button" title="切换评论区深色 / 浅色背景">
+          ☀️ 浅色
+        </button>
+      </div>
+    </div>
+
+    <div class="notice" id="setup-notice">
+      <strong>还差最后一步即可开启实时评论（约 5 秒）：</strong><br />
+      请仓库主人点击下方按钮，在 GitHub 页面为 <code>ht1220/obsidian-comments</code> 安装官方免费 <strong>Giscus</strong> 应用；安装完成后刷新本页，下方评论区即刻自动生效！
+      <div class="notice-actions">
+        <a class="btn btn-install" href="https://github.com/apps/giscus/installations/new" target="_blank" rel="noopener noreferrer">
+          🐙 前往 GitHub 安装 Giscus（仅选 obsidian-comments）
+        </a>
+        <button class="btn" type="button" onclick="location.reload()">已安装，点此刷新</button>
+      </div>
+    </div>
+
+    <div id="giscus-mount"></div>
+  </div>
+
+  <script>
+    (function () {
+      const REPO = "ht1220/obsidian-comments";
+      const REPO_ID = "R_kgDOWZzXeg";
+      const CATEGORY = "General";
+      const CATEGORY_ID = "DIC_kwDOWZzXes4DN3Vu";
+
+      const params = new URLSearchParams(location.search);
+      const isPopup = params.get("popup") === "1";
+      const giscusToken = params.get("giscus");
+
+      // 1. OAuth 弹窗回跳处理：将 session 传回 Share Note 中的 iframe 分区存储，避免 Chrome 第三方存储隔离
+      if (isPopup && giscusToken) {
+        const appEl = document.getElementById("app");
+        if (window.opener) {
+          try {
+            window.opener.postMessage(
+              { type: "obsidian-giscus-session", token: giscusToken },
+              window.location.origin
+            );
+            appEl.innerHTML =
+              '<div class="popup-box">✅ GitHub 登录成功！正在同步回笔记页面…</div>';
+            setTimeout(function () { window.close(); }, 600);
+            return;
+          } catch (e) {}
+        }
+      }
+
+      // 若是普通顶层跳转回跳并携带 giscus token，保留给 client.js 读取
+      const noteSlug = (params.get("note") || "home").trim();
+      const noteTitle = (params.get("title") || "").trim();
+      const formUrl = (params.get("form") || "").trim();
+      let currentTheme = params.get("theme") === "light" ? "light" : "dark";
+
+      // 设置标题副文案与匿名反馈入口（如有）
+      if (noteTitle) {
+        document.getElementById("note-label").textContent = noteTitle;
+      }
+      if (formUrl && /^https?:\/\//i.test(formUrl)) {
+        const formBtn = document.getElementById("btn-form");
+        formBtn.href = formUrl;
+        formBtn.style.display = "inline-flex";
+      }
+
+      const btnLogin = document.getElementById("btn-login");
+      const btnLogout = document.getElementById("btn-logout");
+      const btnTheme = document.getElementById("btn-theme");
+      const mount = document.getElementById("giscus-mount");
+      const setupNotice = document.getElementById("setup-notice");
+
+      function getSavedSession() {
+        try {
+          return localStorage.getItem("giscus-session");
+        } catch (e) {
+          return null;
+        }
+      }
+
+      function refreshAuthButtons() {
+        const loggedIn = !!getSavedSession();
+        btnLogin.style.display = loggedIn ? "none" : "inline-flex";
+        btnLogout.style.display = loggedIn ? "inline-flex" : "none";
+      }
+
+      function applyTheme(theme) {
+        currentTheme = theme === "light" ? "light" : "dark";
+        document.documentElement.setAttribute("data-theme", currentTheme);
+        btnTheme.textContent = currentTheme === "dark" ? "☀️ 浅色" : "🌙 深色";
+        const giscusTheme = currentTheme === "dark" ? "transparent_dark" : "noborder_light";
+        const iframe = mount.querySelector("iframe.giscus-frame");
+        if (iframe && iframe.contentWindow) {
+          iframe.contentWindow.postMessage(
+            { giscus: { setConfig: { theme: giscusTheme } } },
+            "https://giscus.app"
+          );
+        }
+      }
+
+      function mountGiscus() {
+        mount.innerHTML = "";
+        const s = document.createElement("script");
+        s.src = "https://giscus.app/client.js";
+        s.async = true;
+        s.crossOrigin = "anonymous";
+        s.setAttribute("data-repo", REPO);
+        s.setAttribute("data-repo-id", REPO_ID);
+        s.setAttribute("data-category", CATEGORY);
+        s.setAttribute("data-category-id", CATEGORY_ID);
+        s.setAttribute("data-mapping", "specific");
+        s.setAttribute("data-term", noteSlug);
+        s.setAttribute("data-strict", "0");
+        s.setAttribute("data-reactions-enabled", "1");
+        s.setAttribute("data-emit-metadata", "0");
+        s.setAttribute("data-input-position", "top");
+        s.setAttribute(
+          "data-theme",
+          currentTheme === "dark" ? "transparent_dark" : "noborder_light"
+        );
+        s.setAttribute("data-lang", "zh-CN");
+        mount.appendChild(s);
+      }
+
+      // 弹窗登录 GitHub（兼容 iframe 存储分区，登录完不跳离 Share Note 原页面）
+      btnLogin.addEventListener("click", function () {
+        const redirectUri =
+          window.location.origin + window.location.pathname + "?popup=1";
+        const oauthUrl =
+          "https://giscus.app/api/oauth/authorize?redirect_uri=" +
+          encodeURIComponent(redirectUri);
+        const w = 540;
+        const h = 700;
+        const left = Math.max(0, Math.round((screen.width - w) / 2));
+        const top = Math.max(0, Math.round((screen.height - h) / 2));
+        window.open(
+          oauthUrl,
+          "obsidian_giscus_oauth",
+          "width=" + w + ",height=" + h + ",left=" + left + ",top=" + top
+        );
+      });
+
+      btnLogout.addEventListener("click", function () {
+        try {
+          localStorage.removeItem("giscus-session");
+        } catch (e) {}
+        refreshAuthButtons();
+        mountGiscus();
+      });
+
+      btnTheme.addEventListener("click", function () {
+        applyTheme(currentTheme === "dark" ? "light" : "dark");
+      });
+
+      // 监听弹窗回传的 session 与 giscus 状态消息
+      window.addEventListener("message", function (event) {
+        if (
+          event.origin === window.location.origin &&
+          event.data &&
+          event.data.type === "obsidian-giscus-session" &&
+          event.data.token
+        ) {
+          try {
+            localStorage.setItem("giscus-session", JSON.stringify(event.data.token));
+          } catch (e) {}
+          refreshAuthButtons();
+          mountGiscus();
+          return;
+        }
+
+        if (event.origin === "https://giscus.app" && event.data && event.data.giscus) {
+          const err = event.data.giscus.error;
+          if (err && /not installed/i.test(String(err))) {
+            setupNotice.classList.add("show");
+          } else if (event.data.giscus.discussion || event.data.giscus.resizeHeight) {
+            // 若成功加载出正常高度且非错误，隐藏安装引导
+            if (!err) setupNotice.classList.remove("show");
+          }
+        }
+      });
+
+      applyTheme(currentTheme);
+      refreshAuthButtons();
+      mountGiscus();
+    })();
+  </script>
+</body>
+</html>
